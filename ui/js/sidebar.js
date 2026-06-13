@@ -367,10 +367,14 @@ class frameUI {
     }
     // 拡大率
     set scale(ratio) {
+        const scale = (ratio || 100) / 100;
+        const borderWidth = 1;
+        const borderRadius = 8;
         this._$iframe.css({
-            transform : 'scale(' + (ratio || 100)/100 + ')',
-            width     : 'calc(100%/' + (ratio || 100)/100 + ')',
-            height    : 'calc(100%/' + (ratio || 100)/100 + ')'
+            transform    : `scale(${scale})`,
+            width        : `${100/scale}%`,
+            height       : `${100/scale}%`,
+            borderRadius : `${borderRadius/scale}px`
         });
         this._$scale.text(ratio || 100);
     }
