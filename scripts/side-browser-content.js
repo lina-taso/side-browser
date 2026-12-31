@@ -22,7 +22,7 @@ if (frameId !== 0) {
     // flag
     let waitingLoadHome = true;
     let oldHref;
-    let autoUpdateTimer;
+    const autoUpdateMessage = { timer : null, limit : null };
 
     const port = browser.runtime.connect({ name: frameId.toString() + '-' + parentId.toString() });
 
@@ -96,10 +96,11 @@ if (frameId !== 0) {
         // ホームタイムラインの読み込み待ち
         if (waitingLoadHome) {
             // ホームタイムラインのURL
-            if (window.location.href === 'https://x.com/home') {
+            if (!autoUpdateMessage.timer && window.location.href === 'https://x.com/home') {
                 // Twitter自動更新タイマー更新
-                clearInterval(autoUpdateTimer);
-                autoUpdateTimer = setInterval(updateTimeline, updateInterval * 1000);
+                clearInterval(autoUpdateMessage.timer);
+                autoUpdateMessage.timer = setInterval(updateMessage, 2000); // css transition durationと同期させる
+                autoUpdateMessage.limit = Date.now() + updateInterval * 1000;
 
                 // フォロータイムラインを表示
                 if (showFollowTlFirst) {
@@ -114,6 +115,14 @@ if (frameId !== 0) {
             // ホームタイムライン以外のURL
             else
                 waitingLoadHome = false;
+        }
+        // ホームタイムライン以外はタイマー解除
+        else if (window.location.href !== 'https://x.com/home') {
+            clearInterval(autoUpdateMessage.timer);
+            autoUpdateMessage.timer = null;
+            autoUpdateMessage.limit = null;
+            // カウントダウン停止
+            updateMessage(true);
         }
 
         // 広告削除
@@ -222,9 +231,27 @@ if (frameId !== 0) {
         return true;
     };
 
-    const updateTimeline = () => {
-        // タイムラインが最上部にあるとき
-        if (window.scrollY !== 0) return;
-        port.postMessage({ type : 'update_timeline' });
+    const updateMessage = (disable = false) => {
+        // 更新時間を超えたときは再読み込み
+        if (autoUpdateMessage.limit && autoUpdateMessage.limit < Date.now()) {
+            // スリープ時等繰り返し防止
+            if (autoUpdateMessage.limit && (autoUpdateMessage.limit + updateInterval * 1000) < Date.now())
+                autoUpdateMessage.limit = Date.now() + updateInterval * 1000;
+            else
+                autoUpdateMessage.limit += updateInterval * 1000;
+            // タイムラインが最上部にあるとき
+            if (window.scrollY === 0)
+                port.postMessage({ type : 'update_timeline' });
+        }
+        // カウントダウン更新
+        port.postMessage({
+            type : 'update_timeline_countdown',
+            data : {
+                disable : disable,
+                scrollTop : window.scrollY === 0,
+                limit_ms : autoUpdateMessage.limit,
+                interval_ms : updateInterval * 1000
+            }
+        });
     };
 }

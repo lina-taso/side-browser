@@ -241,6 +241,7 @@ class frameUI {
         // for side-twitter
         this._$copyUrlButton = $panel.find('button.copy-url');
         this._$shareButton   = $panel.find('button.share');
+        this._$updateCountdownBar = $panel.find('.update-countdown-bar');
         this._$copyUrlButton.on('click', () => { this.copyUrl(); });
         this._$shareButton.on('click', () => { this.share(); });
 
@@ -529,20 +530,34 @@ class frameUI {
             url = (bg.config.getPref('appendHttps') ? 'https://' : 'http://') + url;
         this.addressLoad(url);
     }
-    // URLコピー
+    // URLコピー for side-twitter
     copyUrl() {
         navigator.clipboard.writeText(this._$panel.find('.address').text()).then(
             () => {
                 this._$copied.stop(true, true).fadeIn(200).delay(400).fadeOut(200);
             });
     }
-    // ページ共有
+    // ページ共有 // for side-twitter
     share() {
         browser.tabs.query({ active : true, currentWindow : true }).then((tabs) => {
             this.addressLoad('https://x.com/compose/post?'
                              + 'text=' + encodeURIComponent(tabs[0].title)
                              + '&url=' + encodeURIComponent(tabs[0].url));
         });
+    }
+    // 自動更新カウントダウン // for side-twitter
+    updateCountdownBar(p, status) {
+        switch (status) {
+        case 'disable':
+            this._$updateCountdownBar.addClass('disable').removeClass('inactive');
+            break;
+        case 'inactive':
+            this._$updateCountdownBar.removeClass('disable').addClass('inactive');
+            break;
+        default:
+            this._$updateCountdownBar.removeClass('inactive disable');
+        }
+        this._$updateCountdownBar.css('transform', `scaleX(${p})`);
     }
     // メニューボタン
     menu() {

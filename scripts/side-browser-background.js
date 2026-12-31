@@ -151,6 +151,29 @@ function message(message, port)
             }
         });
         break;
+    case 'update_timeline_countdown':
+        if (!config.getPref('timelineAutoUpdate')) {
+            FRAMES[frameId].updateCountdownBar(1, 'disable');
+            break;
+        }
+
+        // 長さ
+        const p = (message.data.limit_ms - Date.now()) / message.data.interval_ms;
+        // 状態
+        if (message.data.disable)
+            FRAMES[frameId].updateCountdownBar(1, 'disable');
+        else if (!message.data.scrollTop)
+            FRAMES[frameId].updateCountdownBar(p, 'inactive');
+        else {
+            browser.windows.get(FRAMES[frameId]._windowId).then((win) => {
+                // フォーカスされたウィンドウのみ
+                if (win.focused)
+                    FRAMES[frameId].updateCountdownBar(p);
+                else
+                    FRAMES[frameId].updateCountdownBar(p, 'inactive');
+            });
+        }
+        break;
     case 'log':
         console.log(frameId, message, port);
         break;
